@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constant Contact.AI - assistant panel (animation)</title>
+<!--
+  Self-playing animation of the redesigned Constant Contact.AI side panel.
+  Built for the AI Marketing Assistant deck. No real AI: it's a scripted loop
+  that showcases three interactions called out in the brief -
+    1. thinking animation
+    2. typing an answer as it streams in
+    3. loading skeletons for anything that isn't just text
+  Single file, no build step. Click anywhere to replay from the welcome state.
+  Honors prefers-reduced-motion (drops the per-character/shimmer motion).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=Pacifico&display=swap" rel="stylesheet">
+<style>
+  /* ---- Design tokens (from the Figma frame) -------------------------------- */
+  :root{
+    --navy:#0c2260;
+    --cardinal:#4684eb;
+    --orange:#ff601f;
+    --tangerine:#ffa84a;
+    --light-blue:#eff9fe;
+    --bg-white:#ffffff;
+    --bg-neutral-50:#fcfcfd;
+    --card-border:#dce2ec;
+    --text-normal:#3f4b63;
+    --text-dark:#313b4d;
+    --text-light:#5d687e;
+    --text-interactive-dark:#0046ae;
+    --icon-neutral:#63708a;
+    --bubble:#fff7ee;       /* user message background */
+    --orange-50:#fffcf5;
+
+    --radius-md:8px;
+    --radius-lg:12px;
+    --radius-full:9999px;
+    --shadow-2xs:0 1px 2px rgba(0,0,0,.05);
+    --shadow-card:0 1px 1px rgba(0,0,0,.05);
+
+    --font:"CT Sans","Hanken Grotesk",-apple-system,"Segoe UI",system-ui,sans-serif;
+    --panel-w:370px;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:var(--font);
+    color:var(--text-normal);
+    background:
+      radial-gradient(120% 120% at 70% 0%, #f3f6fb 0%, #e9edf3 55%, #e3e7ee 100%);
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+
+  /* ---- Stage: the panel floats as a card ----------------------------------- */
+  .stage{
+    min-height:100%;
+    display:grid;
+    place-items:center;
+    padding:32px;
+  }
+  .panel{
+    width:var(--panel-w);
+    height:min(720px,92vh);
+    display:flex;
+    flex-direction:column;
+    background:var(--light-blue);
+    border:1px solid var(--card-border);
+    border-radius:14px;
+    overflow:hidden;
+    box-shadow:
+      0 1px 2px rgba(16,24,40,.05),
+      0 8px 20px -8px rgba(16,24,40,.16);
+    position:relative;
+  }
+
+  /* ---- Header (ChatNavSmall) ----------------------------------------------- */
+  .chatnav{
+    flex:0 0 auto;
+    height:56px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:12px;
+    background:var(--bg-neutral-50);
+    border-bottom:1px solid var(--card-border);
+  }
+  .chatnav .brand{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
+  .chatnav .avatar{width:24px;height:24px;display:grid;place-items:center;flex:0 0 auto}
+  .chatnav .avatar svg{width:20px;height:22px;display:block}
+  .chatnav .title{
+    font-weight:600;font-size:16px;line-height:1.5;color:var(--text-normal);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .badge{
+    flex:0 0 auto;
+    background:var(--light-blue);
+    color:var(--text-interactive-dark);
+    font-size:12px;line-height:18px;
+    padding:2px 8px;border-radius:var(--radius-full);
+    letter-spacing:.02em;
+  }
+  .iconbtn{
+    flex:0 0 auto;width:24px;height:24px;display:grid;place-items:center;
+    color:var(--icon-neutral);background:none;border:0;padding:0;cursor:default;
+  }
+  .iconbtn svg{display:block}
+
+  /* ---- Body ---------------------------------------------------------------- */
+  .body{
+    flex:1 1 auto;min-height:0;
+    background:var(--bg-white);
+    border-top:1px solid var(--card-border);
+    display:flex;flex-direction:column;
+  }
+  .scroll{
+    flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
+    display:flex;flex-direction:column;gap:12px;
+    padding:16px 16px 10px;
+    scroll-behavior:smooth;
+    -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 16px), transparent 100%);
+    mask-image:linear-gradient(to bottom, transparent 0, #000 18px, #000 calc(100% - 16px), transparent 100%);
+  }
+  .scroll::-webkit-scrollbar{width:8px}
+  .scroll::-webkit-scrollbar-thumb{background:#e1e6ef;border-radius:8px;border:2px solid #fff}
+
+  /* welcome block */
+  .welcome{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:left}
+  .logo{width:68px;height:68px;flex:0 0 auto}
+  .logo svg{display:block;width:68px;height:68px}
+  .welcome-copy{
+    width:100%;font-size:14px;line-height:1.5;color:var(--text-normal);
+  }
+  .welcome-copy b{font-weight:700}
+
+  /* messages */
+  .msg{display:flex;max-width:100%}
+  .msg.user{justify-content:flex-end;padding-left:24px}
+  .msg.assistant{justify-content:flex-start}
+  .bubble{
+    background:var(--bubble);
+    color:var(--text-dark);
+    font-size:14px;line-height:20px;
+    padding:10px 13px;
+    border-radius:8px 8px 2px 8px;  /* tl tr br bl - per Figma */
+    max-width:100%;
+    word-break:break-word;
+  }
+  .assistant-row{display:flex;gap:8px;align-items:flex-start;width:100%}
+  .assistant-row .av{
+    flex:0 0 auto;width:24px;height:24px;display:grid;place-items:center;margin-top:1px;
+  }
+  .assistant-row .av svg{width:18px;height:20px;display:block}
+  .assistant-text{
+    flex:1 1 auto;min-width:0;
+    font-size:14px;line-height:20px;color:var(--text-normal);
+    padding-top:2px;
+  }
+
+  /* streaming caret */
+  .caret{
+    display:inline-block;width:2px;height:1.05em;vertical-align:-0.18em;
+    margin-left:1px;border-radius:1px;background:var(--orange);
+    animation:blink 1s steps(1) infinite;
+  }
+  @keyframes blink{50%{opacity:0}}
+
+  /* thinking indicator */
+  .thinking{display:flex;align-items:center;gap:8px;padding-top:2px}
+  .thinking .label{
+    font-size:14px;line-height:20px;font-weight:500;
+    background:linear-gradient(90deg,#9aa6bd 0%,#9aa6bd 35%,#1f2a44 50%,#9aa6bd 65%,#9aa6bd 100%);
+    background-size:220% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:sweep 1.5s linear infinite;
+  }
+  @keyframes sweep{from{background-position:140% 0}to{background-position:-40% 0}}
+  .dots{display:inline-flex;gap:3px;align-items:center}
+  .dots i{width:5px;height:5px;border-radius:50%;background:var(--tangerine);animation:bob 1s ease-in-out infinite}
+  .dots i:nth-child(2){animation-delay:.16s}
+  .dots i:nth-child(3){animation-delay:.32s}
+  @keyframes bob{0%,80%,100%{transform:translateY(0);opacity:.5}40%{transform:translateY(-4px);opacity:1}}
+
+  /* avatar sparkle gentle pulse while working */
+  .av.pulsing svg{animation:pulse 1.6s ease-in-out infinite;transform-origin:center}
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.12);opacity:1}}
+
+  /* ---- Email draft preview (rich content) ---------------------------------- */
+  .card{
+    width:100%;
+    background:#fffdf9;
+    border:1px solid #efe7da;
+    border-radius:14px;
+    box-shadow:0 1px 2px rgba(16,24,40,.05);
+  }
+  .email{
+    padding:18px 16px 16px;
+    display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center;
+  }
+  .email-logo{
+    width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+    background:radial-gradient(circle at 50% 32%, #ffffff 0 52%, #fff1df 100%);
+    border:1px solid #f1e4d2;box-shadow:0 1px 2px rgba(16,24,40,.06);
+  }
+  .email-logo svg{width:17px;height:19px;display:block}
+  .email-title{
+    font-family:"Pacifico",var(--font);font-weight:400;
+    font-size:27px;line-height:1.05;color:var(--orange);letter-spacing:.01em;
+  }
+  .email-sub{font-size:11px;line-height:1.5;color:#9a8f7c;max-width:82%}
+  .email-hero{width:100%;height:148px;border-radius:9px;overflow:hidden;margin:3px 0}
+  .email-hero svg{display:block;width:100%;height:100%}
+  .email-body{font-size:11px;line-height:1.75;color:#9a9486;max-width:94%}
+
+  .card-actions{display:flex;gap:8px;padding-top:10px}
+  .btn{
+    font-family:inherit;font-size:14px;font-weight:600;line-height:1;
+    height:36px;padding:0 16px;border-radius:var(--radius-md);border:1px solid transparent;
+    cursor:default;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .btn-primary{
+    color:#fff;
+    background:#186ded;
+    box-shadow:0 1px 2px rgba(24,109,237,.28);
+  }
+  .btn-ghost{background:#fff;border-color:var(--card-border);color:var(--text-normal)}
+
+  /* ---- Skeleton loaders ---------------------------------------------------- */
+  .sk{
+    background:#eef1f6;border-radius:6px;
+    background-image:linear-gradient(100deg,#eef1f6 30%,#f7f9fc 50%,#eef1f6 70%);
+    background-size:200% 100%;
+    animation:shimmer 1.4s linear infinite;
+  }
+  @keyframes shimmer{from{background-position:160% 0}to{background-position:-60% 0}}
+  .sk-circle{width:34px;height:34px;border-radius:50%}
+  .sk-hero{height:148px;border-radius:9px}
+  .sk-line{height:11px}
+  .sk-pill{height:34px;border-radius:var(--radius-full)}
+
+  /* ---- Composer (suggestions + input + disclaimer) ------------------------- */
+  .composer{flex:0 0 auto;padding:0 16px 14px;display:flex;flex-direction:column;gap:8px}
+  .suggestions{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+  .chip{
+    background:var(--bg-neutral-50);
+    border:1px solid var(--card-border);
+    color:var(--text-normal);
+    font-size:14px;line-height:1.5;
+    padding:8px 12px;border-radius:var(--radius-full);
+    box-shadow:var(--shadow-card);
+    white-space:nowrap;
+    transition:border-color .2s ease, background-color .2s ease, box-shadow .2s ease, transform .12s ease;
+  }
+  .chip.pick{
+    border-color:var(--cardinal);
+    background:#f1f7ff;
+    color:var(--text-interactive-dark);
+    box-shadow:0 0 0 3px rgba(70,132,235,.18);
+  }
+
+  /* action-result card (coupon confirmation) */
+  .coupon-card{
+    display:flex;align-items:center;gap:10px;
+    padding:11px 12px;border:1px dashed #f3b88f;background:#fff7f1;
+    border-radius:10px;box-shadow:none;
+  }
+  .ok{flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:#15a36a;display:grid;place-items:center}
+  .ok svg{width:13px;height:13px;display:block}
+  .coupon-text{flex:1 1 auto;min-width:0}
+  .coupon-label{font-size:13px;font-weight:600;color:var(--text-dark);line-height:1.3}
+  .coupon-meta{font-size:11px;color:var(--text-light);line-height:1.4;margin-top:1px}
+  .coupon-code{
+    flex:0 0 auto;font-weight:800;letter-spacing:.06em;color:var(--orange);font-size:13px;
+    background:#fff;border:1px solid #ffd4bb;border-radius:6px;padding:5px 9px;
+  }
+
+  .inputbox{
+    position:relative;
+    background:var(--bg-neutral-50);
+    border:1px solid var(--card-border);
+    border-radius:var(--radius-lg);
+    padding:16px 13px 13px 17px;
+    display:flex;flex-direction:column;gap:6px;align-items:flex-end;
+    transition:border-color .25s ease, box-shadow .25s ease, background-color .25s ease;
+  }
+  .inputbox.active{
+    background:var(--orange-50);
+    border-color:var(--orange);
+    box-shadow:0 0 4px rgba(255,168,74,.5);
+  }
+  .input-text{
+    width:100%;font-size:14px;line-height:20px;color:var(--text-dark);
+    min-height:20px;text-align:left;word-break:break-word;
+  }
+  .input-text.placeholder{color:var(--text-light)}
+  .send{
+    width:28px;height:28px;border-radius:var(--radius-full);
+    display:grid;place-items:center;flex:0 0 auto;
+    background:linear-gradient(-80deg, var(--navy) 0%, var(--cardinal) 100%);
+    box-shadow:0 1px 2px rgba(12,34,96,.3);
+    transition:transform .12s ease, filter .2s ease;
+  }
+  .send svg{width:16px;height:16px;display:block}
+  .send.press{transform:scale(.88)}
+  .disclaimer{
+    text-align:center;font-size:12px;line-height:18px;color:var(--text-light);
+    padding-top:2px;
+  }
+
+  /* enter animation for appended nodes */
+  .enter{animation:rise .5s cubic-bezier(.22,.61,.36,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .fade{animation:fadein .3s ease both}
+  @keyframes fadein{from{opacity:0}to{opacity:1}}
+  .leaving{animation:fadeout .28s ease both}
+  @keyframes fadeout{from{opacity:1}to{opacity:0;transform:translateY(-4px)}}
+
+  /* subtle replay hint */
+  .hint{
+    position:absolute;left:50%;bottom:10px;transform:translateX(-50%);
+    font-size:11px;color:#aeb6c6;letter-spacing:.02em;opacity:0;
+    transition:opacity .4s ease;pointer-events:none;
+  }
+  .stage:hover .hint{opacity:1}
+
+  /* embed mode: when iframed into the deck, drop the backdrop and fill the frame */
+  body.embed{background:transparent}
+  body.embed .stage{padding:8px 0 30px;min-height:100vh}
+  body.embed .panel{height:calc(100vh - 38px);border-radius:13px}
+  body.embed .hint{display:none}
+
+  @media (prefers-reduced-motion: reduce){
+    .scroll{scroll-behavior:auto}
+    .caret{animation:none}
+    .thinking .label{animation:none;color:#1f2a44;-webkit-text-fill-color:#1f2a44}
+    .dots i{animation:none;opacity:.7}
+    .av.pulsing svg{animation:none}
+    .sk{animation:none}
+    .enter,.fade,.leaving{animation-duration:.2s}
+  }
+</style>
+</head>
+<body>
+  <div class="stage" id="stage" title="Click to replay">
+    <div class="panel" role="img" aria-label="Constant Contact.AI assistant panel, animated demo of thinking, streaming text, and loading states">
+
+      <!-- Header -->
+      <header class="chatnav">
+        <div class="brand">
+          <span class="avatar">
+            <!-- orange sparkle (brand) -->
+            <svg viewBox="0 0 20 22" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M7.20404 2.28096C7.36072 2.16046 7.55197 2.09524 7.74862 2.09524C7.94527 2.09524 8.13653 2.16046 8.2932 2.28096C8.44988 2.40146 8.56337 2.57061 8.61637 2.76262L8.61927 2.77356L9.75893 7.25737C9.79916 7.41546 9.88043 7.55973 9.99429 7.67517C10.1081 7.79058 10.2504 7.87296 10.4062 7.91376L14.8376 9.07159C15.0278 9.12477 15.1954 9.23979 15.3149 9.39888C15.4344 9.55797 15.4991 9.75241 15.4991 9.95238C15.4991 10.1523 15.4344 10.3468 15.3149 10.5059C15.1954 10.665 15.0277 10.7799 14.8376 10.8331L14.8288 10.8356L10.4064 11.991C10.2504 12.0318 10.1082 12.1141 9.99429 12.2296C9.88043 12.345 9.79916 12.4893 9.75893 12.6474L8.61853 17.1313L8.61565 17.1421C8.56265 17.3341 8.44916 17.5033 8.29248 17.6238C8.13581 17.7443 7.94456 17.8095 7.7479 17.8095C7.55125 17.8095 7.35999 17.7443 7.20332 17.6238C7.04665 17.5033 6.93315 17.3341 6.88015 17.1421L6.87725 17.1312L5.73759 12.6474C5.69736 12.4894 5.61607 12.345 5.50224 12.2296C5.38837 12.1141 5.24608 12.0318 5.09016 11.991L0.667673 10.8347L0.655047 10.8313C0.466416 10.777 0.300395 10.6618 0.182178 10.5032C0.0639608 10.3446 0 10.1512 0 9.95238C0 9.75357 0.0639608 9.56019 0.182178 9.40158C0.300395 9.24297 0.466416 9.12778 0.655047 9.0735L0.667593 9.07005L5.09014 7.91307C5.246 7.87232 5.38836 7.78997 5.50221 7.67461C5.61599 7.55934 5.69725 7.41529 5.73758 7.25743L6.878 2.77348L6.88087 2.76262C6.93387 2.57062 7.04737 2.40146 7.20404 2.28096Z" fill="url(#hg)"/>
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M15.082 12.6829C15.1749 12.6106 15.2883 12.5714 15.4049 12.5714C15.5214 12.5714 15.6348 12.6106 15.7277 12.6829C15.8206 12.7552 15.8879 12.8567 15.9193 12.9719L15.921 12.9784L16.5967 15.6687C16.6206 15.7636 16.6688 15.8501 16.7363 15.9194C16.8038 15.9886 16.8881 16.0381 16.9805 16.0625L19.6078 16.7572C19.7206 16.7891 19.8199 16.8582 19.8908 16.9536C19.9616 17.0491 20 17.1657 20 17.2857C20 17.4057 19.9616 17.5224 19.8908 17.6178C19.8199 17.7133 19.7205 17.7822 19.6078 17.8141L19.6026 17.8156L16.9806 18.5089C16.8881 18.5333 16.8038 18.5828 16.7363 18.652C16.6688 18.7213 16.6206 18.8079 16.5967 18.9027L15.9206 21.5931L15.9189 21.5996C15.8875 21.7148 15.8202 21.8163 15.7273 21.8886C15.6344 21.9609 15.521 22 15.4044 22C15.2878 22 15.1744 21.9609 15.0816 21.8886C14.9887 21.8163 14.9214 21.7148 14.89 21.5996L14.8882 21.593L14.2125 18.9027C14.1887 18.8079 14.1405 18.7213 14.073 18.652C14.0055 18.5828 13.9211 18.5333 13.8287 18.5089L11.2067 17.8151L11.1992 17.813C11.0873 17.7805 10.9889 17.7114 10.9188 17.6162C10.8487 17.521 10.8108 17.405 10.8108 17.2857C10.8108 17.1664 10.8487 17.0504 10.9188 16.9552C10.9889 16.8601 11.0873 16.791 11.1992 16.7584L11.2066 16.7563L13.8287 16.0621C13.9211 16.0377 14.0055 15.9883 14.073 15.9191C14.1404 15.8499 14.1886 15.7635 14.2125 15.6687L14.8887 12.9784L14.8904 12.9719C14.9218 12.8567 14.9891 12.7552 15.082 12.6829Z" fill="url(#hg)"/>
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M13.8258 0.0742894C13.8913 0.0260899 13.9714 0 14.0537 0C14.136 0 14.216 0.0260899 14.2816 0.0742894C14.3471 0.122488 14.3946 0.190151 14.4168 0.266953L14.418 0.271328L14.895 2.06485C14.9118 2.12809 14.9458 2.18579 14.9935 2.23197C15.0411 2.27814 15.1007 2.31109 15.1659 2.32741L17.0205 2.79054C17.1 2.81181 17.1702 2.85782 17.2202 2.92146C17.2702 2.98509 17.2973 3.06287 17.2973 3.14286C17.2973 3.22284 17.2702 3.30062 17.2202 3.36426C17.1702 3.42789 17.1 3.47387 17.0205 3.49514L17.0168 3.49613L15.1659 3.95829C15.1007 3.9746 15.0411 4.00756 14.9935 4.05374C14.9458 4.09992 14.9118 4.15763 14.895 4.22086L14.4177 6.01442L14.4165 6.01876C14.3943 6.09556 14.3468 6.16323 14.2813 6.21142C14.2157 6.25962 14.1357 6.28571 14.0534 6.28571C13.9711 6.28571 13.891 6.25962 13.8255 6.21142C13.7599 6.16323 13.7124 6.09556 13.6902 6.01876L13.689 6.01439L13.212 4.22086C13.1952 4.15765 13.1612 4.09991 13.1135 4.05374C13.0659 4.00756 13.0063 3.9746 12.9411 3.95829L11.0902 3.4958L11.085 3.49441C11.006 3.4727 10.9365 3.42662 10.8871 3.36318C10.8376 3.29973 10.8108 3.22238 10.8108 3.14286C10.8108 3.06333 10.8376 2.98598 10.8871 2.92254C10.9365 2.85909 11.006 2.81302 11.085 2.7913L11.0902 2.78993L12.9411 2.32713C13.0063 2.31083 13.0659 2.27789 13.1135 2.23175C13.1611 2.18564 13.1952 2.12802 13.212 2.06488L13.6893 0.271296L13.6905 0.266953C13.7127 0.190152 13.7602 0.122489 13.8258 0.0742894Z" fill="url(#hg)"/>
+              <defs>
+                <linearGradient id="hg" x1="20" y1="22" x2="-2.87" y2="18.44" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#FF601F"/><stop offset="1" stop-color="#FFA84A"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </span>
+          <span class="title">Constant Contact.AI</span>
+          <span class="badge">BETA</span>
+        </div>
+        <span class="iconbtn" aria-hidden="true">
+          <svg width="18" height="4" viewBox="0 0 17.5 3.5" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M0 1.75C0 0.7835 0.7835 0 1.75 0C2.7165 0 3.5 0.7835 3.5 1.75C3.5 2.7165 2.7165 3.5 1.75 3.5C0.7835 3.5 0 2.7165 0 1.75ZM7 1.75C7 0.7835 7.7835 0 8.75 0C9.7165 0 10.5 0.7835 10.5 1.75C10.5 2.7165 9.7165 3.5 8.75 3.5C7.7835 3.5 7 2.7165 7 1.75ZM14 1.75C14 0.7835 14.7835 0 15.75 0C16.7165 0 17.5 0.7835 17.5 1.75C17.5 2.7165 16.7165 3.5 15.75 3.5C14.7835 3.5 14 2.7165 14 1.75Z" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="iconbtn" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18.75 5.25 L5.25 18.75 M5.25 5.25 L18.75 18.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+      </header>
+
+      <!-- Body -->
+      <div class="body">
+        <div class="scroll" id="scroll">
+          <div class="welcome" id="welcome">
+            <div class="logo" aria-hidden="true">
+              <svg width="68" height="68" viewBox="0 0 68 68" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M33.1697 63.5146C16.3221 63.5146 4.85718 49.9084 4.85718 35.4229C4.85718 20.73 16.5516 8.03833 32.0997 7.45517C32.7107 7.43264 33.2173 7.92103 33.2173 8.52672V13.0204C33.2173 13.5962 32.7575 14.0621 32.1774 14.0893C20.756 14.6207 11.5683 23.8618 11.5683 35.4229C11.5683 46.7402 20.5813 56.8606 33.2173 56.8606C45.4858 56.8606 54.2272 47.161 54.7572 36.4514C54.7859 35.8768 55.2557 35.4209 55.8372 35.4209H60.3748C60.9858 35.4209 61.4803 35.9226 61.4562 36.5269C60.8834 50.8189 49.2626 63.5146 33.1697 63.5146Z" fill="url(#paint0_linear_17682_26920)"/>
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M33.2174 48.6307C25.6873 48.6307 19.8742 42.711 19.8742 35.4229C19.8742 28.6105 25.1834 22.9439 32.0457 22.3594C32.6761 22.3058 33.2174 22.8015 33.2174 23.4277V27.9273C33.2174 28.4627 32.826 28.9306 32.29 29.0021C28.9682 29.4461 26.5639 32.2446 26.5639 35.4229C26.5639 39.006 29.3945 42.0126 33.2174 42.0126C36.4134 42.0126 39.2507 39.6415 39.701 36.344C39.774 35.8118 40.2477 35.4229 40.7904 35.4229H45.3234C45.9558 35.4229 46.457 35.959 46.4021 36.5832C45.8152 43.2842 40.1922 48.6307 33.2174 48.6307Z" fill="url(#paint1_linear_17682_26920)"/>
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M57.2385 10.6047C57.5802 10.668 57.8917 10.8483 58.1254 11.1181C58.3592 11.3879 58.5023 11.7324 58.5331 12.0991C58.5638 12.4658 58.4805 12.8345 58.2957 13.1489L58.285 13.1666L53.8543 20.3753C53.6981 20.6295 53.6086 20.9226 53.595 21.2242C53.5813 21.5256 53.6441 21.8245 53.7767 22.0897L57.5499 29.6275C57.7072 29.9553 57.7581 30.3301 57.6948 30.6943C57.6316 31.0586 57.4576 31.3921 57.1996 31.6439C56.9416 31.8956 56.6138 32.0517 56.2665 32.088C55.9192 32.1244 55.5716 32.039 55.277 31.8451L55.2634 31.8361L48.5162 27.223C48.2783 27.0604 48.0028 26.9689 47.7185 26.958C47.4343 26.9471 47.1515 27.0173 46.8997 27.1611L39.7589 31.2415L39.7414 31.2512C39.4307 31.4202 39.0775 31.4775 38.7359 31.4142C38.3942 31.3509 38.0827 31.1707 37.8489 30.9008C37.6152 30.631 37.472 30.2865 37.4413 29.9198C37.4106 29.5532 37.4939 29.1845 37.6787 28.8701L37.6893 28.8523L42.1201 21.6437C42.2762 21.3895 42.3658 21.0962 42.3794 20.7948C42.393 20.4932 42.3302 20.1942 42.1975 19.929L38.4329 12.4055L38.4224 12.3838C38.2682 12.0567 38.2195 11.6839 38.2837 11.322C38.3478 10.9601 38.5213 10.6289 38.7778 10.3786C39.0343 10.1283 39.3599 9.97259 39.705 9.9351C40.0502 9.89761 40.3962 9.98038 40.6904 10.1708L40.7098 10.1837L47.4591 14.795C47.6969 14.9576 47.9724 15.0492 48.2565 15.0602C48.5405 15.0712 48.8229 15.0013 49.0746 14.8579L56.2155 10.7775L56.2329 10.7677C56.5437 10.5987 56.8968 10.5415 57.2385 10.6047Z" fill="url(#paint2_linear_17682_26920)"/>
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M67.9958 25.3481C67.98 25.495 67.9196 25.6312 67.824 25.736C67.7284 25.8408 67.6027 25.9084 67.4662 25.9285C67.3296 25.9486 67.1897 25.9201 67.0678 25.8473L67.0609 25.8431L64.261 24.0917C64.1623 24.0299 64.0505 23.9973 63.9373 23.9973C63.8242 23.9972 63.7137 24.0297 63.6175 24.0913L60.8827 25.8434C60.7636 25.9167 60.6245 25.9455 60.4867 25.9255C60.3489 25.9055 60.22 25.8377 60.1199 25.7325C60.0197 25.6273 59.9538 25.4905 59.9322 25.3432C59.9107 25.1958 59.9346 25.046 60.0005 24.9167L60.0035 24.9107L61.5754 21.9466C61.6308 21.842 61.6588 21.7229 61.6563 21.6015C61.6539 21.4801 61.6211 21.3609 61.5615 21.2563L59.8704 18.29L59.8664 18.2827C59.796 18.1535 59.7664 18.004 59.7823 17.8571C59.7981 17.7103 59.8585 17.5741 59.9541 17.4693C60.0497 17.3645 60.1754 17.2969 60.3119 17.2768C60.4485 17.2567 60.5884 17.2852 60.7103 17.358L60.7172 17.3622L63.5171 19.1136C63.6158 19.1753 63.7276 19.2079 63.8408 19.208C63.954 19.2081 64.0644 19.1756 64.1607 19.114L66.8904 17.3658L66.8983 17.3609C67.0172 17.2889 67.1556 17.2611 67.2925 17.2815C67.4294 17.302 67.5574 17.3696 67.657 17.4742C67.7565 17.5788 67.8223 17.7146 67.8442 17.861C67.8662 18.0074 67.8431 18.1565 67.7786 18.2855L67.7742 18.294L66.203 21.2591C66.1476 21.3636 66.1197 21.4828 66.1221 21.6041C66.1245 21.7254 66.1571 21.8444 66.2166 21.949L67.9077 24.9153L67.9117 24.9226C67.9821 25.0518 68.0117 25.2013 67.9958 25.3481Z" fill="url(#paint3_linear_17682_26920)"/>
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M51.1172 8.75128C51.1077 8.84659 51.0693 8.93525 51.0078 9.00375C50.9464 9.07225 50.8653 9.11683 50.7769 9.13067C50.6885 9.14452 50.5977 9.12688 50.5182 9.08044L50.5138 9.07775L48.6898 7.95921C48.6255 7.91979 48.5529 7.89934 48.4795 7.89998C48.4061 7.90062 48.3347 7.92232 48.2727 7.96283L46.5092 9.11507C46.4324 9.16333 46.3423 9.18284 46.2529 9.17069C46.1635 9.15854 46.0796 9.11536 46.0142 9.04777C45.9487 8.98018 45.9053 8.89192 45.8905 8.79653C45.8758 8.70113 45.8905 8.60388 45.9325 8.51968L45.9345 8.51577L46.9378 6.58478C46.9732 6.51669 46.9907 6.43928 46.9885 6.3606C46.9862 6.28191 46.9644 6.20484 46.9252 6.1374L45.8136 4.22462L45.8109 4.21994C45.7646 4.13658 45.7447 4.03988 45.7542 3.94457C45.7637 3.84927 45.8021 3.76061 45.8635 3.69211C45.925 3.62361 46.0061 3.57903 46.0945 3.56518C46.1829 3.55134 46.2737 3.56898 46.3531 3.61542L46.3576 3.61811L48.1816 4.73665C48.2459 4.77604 48.3185 4.79652 48.3919 4.79588C48.4652 4.79524 48.5367 4.77352 48.5987 4.733L50.3589 3.58332L50.364 3.5801C50.4407 3.53274 50.5303 3.51384 50.6191 3.52628C50.708 3.53871 50.7913 3.58179 50.8564 3.64899C50.9215 3.71618 50.9648 3.80382 50.9798 3.89861C50.9948 3.9934 50.9806 4.09017 50.9395 4.17422L50.9367 4.17975L49.9338 6.11131C49.8984 6.17937 49.8809 6.2568 49.8831 6.33545C49.8853 6.41404 49.907 6.49103 49.9461 6.55844L51.0578 8.47124L51.0604 8.47592C51.1067 8.55928 51.1267 8.65598 51.1172 8.75128Z" fill="url(#paint4_linear_17682_26920)"/>
+                <defs>
+                  <linearGradient id="paint0_linear_17682_26920" x1="61.4571" y1="63.5146" x2="-2.91489" y2="52.3778" gradientUnits="userSpaceOnUse"><stop stop-color="#0C2260"/><stop offset="1" stop-color="#4684EB"/></linearGradient>
+                  <linearGradient id="paint1_linear_17682_26920" x1="61.4571" y1="63.5146" x2="-2.91489" y2="52.3778" gradientUnits="userSpaceOnUse"><stop stop-color="#0C2260"/><stop offset="1" stop-color="#4684EB"/></linearGradient>
+                  <linearGradient id="paint2_linear_17682_26920" x1="68" y1="32.0962" x2="33.3613" y2="25.747" gradientUnits="userSpaceOnUse"><stop stop-color="#FF601F"/><stop offset="1" stop-color="#FFA84A"/></linearGradient>
+                  <linearGradient id="paint3_linear_17682_26920" x1="68" y1="32.0962" x2="33.3613" y2="25.747" gradientUnits="userSpaceOnUse"><stop stop-color="#FF601F"/><stop offset="1" stop-color="#FFA84A"/></linearGradient>
+                  <linearGradient id="paint4_linear_17682_26920" x1="68" y1="32.0962" x2="33.3613" y2="25.747" gradientUnits="userSpaceOnUse"><stop stop-color="#FF601F"/><stop offset="1" stop-color="#FFA84A"/></linearGradient>
+                </defs>
+              </svg>
+            </div>
+            <p class="welcome-copy"><b>Welcome to Constant Contact.AI. Built to help ideas move faster.</b> Whether you need direction or momentum, I&rsquo;m ready to help.</p>
+          </div>
+          <!-- conversation messages get appended here -->
+        </div>
+
+        <!-- Composer -->
+        <div class="composer">
+          <div class="suggestions" id="suggestions"></div>
+          <div class="inputbox" id="inputbox">
+            <div class="input-text placeholder" id="inputText">What do you want to do today?</div>
+            <span class="send" id="send" aria-hidden="true">
+              <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M9 13.5 V5 M5 8.5 L9 4.8 L13 8.5" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+          </div>
+          <p class="disclaimer">AI can be imperfect. Double check important details.</p>
+        </div>
+      </div>
+
+      <div class="hint">click to replay</div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // embed mode is on when this file is loaded inside an iframe (or with ?embed)
+  const EMBED = new URLSearchParams(location.search).has('embed') || window.self !== window.top;
+  if (EMBED) document.body.classList.add('embed');
+
+  // --- DOM refs
+  const scroll      = document.getElementById('scroll');
+  const suggestions = document.getElementById('suggestions');
+  const inputBox    = document.getElementById('inputbox');
+  const inputText   = document.getElementById('inputText');
+  const sendBtn     = document.getElementById('send');
+  const stage       = document.getElementById('stage');
+
+  // --- The script: edit copy here to retell a different beat.
+  const SCRIPT = {
+    suggestions: ['Draft a summer sale email', 'Add new contacts', 'Check my list health'],
+    prompt: 'Draft a summer sale email for my subscribers',
+    intro: 'On it. I pulled your brand and tone from recent sends. Here’s a first draft.',
+    sender: 'Sunny Lane Goods',
+    title: 'Summer Sale',
+    subtitle: 'Our sunniest deals of the year, picked just for your subscribers.',
+    body: 'Hi {first name}, the sun’s out and so are our best offers. For three days only, take 20% off your entire order. Stock up before the season slips away.',
+    followups: ['Make it shorter', 'Add a coupon code', 'Schedule the send'],
+    pick: 'Add a coupon code',
+    confirm: 'Done. I created SUMMER20 and worked it into the subject line and call to action.',
+  };
+
+  // --- timing (ms). Reduced-motion collapses the per-character work.
+  const T = {
+    typeChar:  RM ? 0 : 34,
+    streamWord:RM ? 0 : 46,
+    hold:      RM ? 1400 : 1200,
+    thinking:  RM ? 700  : 1500,
+    skeleton:  RM ? 700  : 1650,
+  };
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const toBottom = () => { scroll.scrollTop = scroll.scrollHeight; };
+
+  // the send button becomes a Stop control whenever a thinking indicator is on screen
+  const SEND_ICON = `<svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 13.5 V5 M5 8.5 L9 4.8 L13 8.5" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const STOP_ICON = `<svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="5.25" y="5.25" width="7.5" height="7.5" rx="1.6" fill="#fff"/></svg>`;
+  const setSend = mode => { sendBtn.innerHTML = mode === 'stop' ? STOP_ICON : SEND_ICON; };
+  new MutationObserver(() => setSend(scroll.querySelector('.thinking') ? 'stop' : 'send'))
+    .observe(scroll, { childList: true, subtree: true });
+
+  let cancelled = false;            // flips on replay so the running loop bails out
+  const SPEED = 1.2; // global pacing multiplier (higher = slower); 1.2 = ~20% slower
+  const guard = async ms => { await sleep(ms * SPEED); if (cancelled) throw 'cancel'; };
+
+  // type text into a target element, char by char
+  async function typeInto(setter, text, perChar){
+    let out = '';
+    for (const ch of text){
+      out += ch; setter(out);
+      if (perChar) await guard(perChar);
+      else if (cancelled) throw 'cancel';
+    }
+  }
+
+  // stream words into a text node, with a trailing caret
+  async function streamText(el, text){
+    const span = document.createElement('span');
+    const caret = document.createElement('span');
+    caret.className = 'caret';
+    el.append(span, caret);
+    const words = text.split(' ');
+    for (let i = 0; i < words.length; i++){
+      span.textContent += (i ? ' ' : '') + words[i];
+      toBottom();
+      if (T.streamWord) await guard(T.streamWord);
+      else if (cancelled) throw 'cancel';
+    }
+    caret.remove();
+  }
+
+  function el(tag, cls, html){
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html != null) n.innerHTML = html;
+    return n;
+  }
+
+  const SPARK = `<svg viewBox="0 0 20 22" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7.20404 2.28096C7.36072 2.16046 7.55197 2.09524 7.74862 2.09524C7.94527 2.09524 8.13653 2.16046 8.2932 2.28096C8.44988 2.40146 8.56337 2.57061 8.61637 2.76262L8.61927 2.77356L9.75893 7.25737C9.79916 7.41546 9.88043 7.55973 9.99429 7.67517C10.1081 7.79058 10.2504 7.87296 10.4062 7.91376L14.8376 9.07159C15.0278 9.12477 15.1954 9.23979 15.3149 9.39888C15.4344 9.55797 15.4991 9.75241 15.4991 9.95238C15.4991 10.1523 15.4344 10.3468 15.3149 10.5059C15.1954 10.665 15.0277 10.7799 14.8376 10.8331L14.8288 10.8356L10.4064 11.991C10.2504 12.0318 10.1082 12.1141 9.99429 12.2296C9.88043 12.345 9.79916 12.4893 9.75893 12.6474L8.61853 17.1313L8.61565 17.1421C8.56265 17.3341 8.44916 17.5033 8.29248 17.6238C8.13581 17.7443 7.94456 17.8095 7.7479 17.8095C7.55125 17.8095 7.35999 17.7443 7.20332 17.6238C7.04665 17.5033 6.93315 17.3341 6.88015 17.1421L6.87725 17.1312L5.73759 12.6474C5.69736 12.4894 5.61607 12.345 5.50224 12.2296C5.38837 12.1141 5.24608 12.0318 5.09016 11.991L0.667673 10.8347L0.655047 10.8313C0.466416 10.777 0.300395 10.6618 0.182178 10.5032C0.0639608 10.3446 0 10.1512 0 9.95238C0 9.75357 0.0639608 9.56019 0.182178 9.40158C0.300395 9.24297 0.466416 9.12778 0.655047 9.0735L0.667593 9.07005L5.09014 7.91307C5.246 7.87232 5.38836 7.78997 5.50221 7.67461C5.61599 7.55934 5.69725 7.41529 5.73758 7.25743L6.878 2.77348L6.88087 2.76262C6.93387 2.57062 7.04737 2.40146 7.20404 2.28096Z" fill="url(#hg2)"/><path fill-rule="evenodd" clip-rule="evenodd" d="M15.082 12.6829C15.1749 12.6106 15.2883 12.5714 15.4049 12.5714C15.5214 12.5714 15.6348 12.6106 15.7277 12.6829C15.8206 12.7552 15.8879 12.8567 15.9193 12.9719L15.921 12.9784L16.5967 15.6687C16.6206 15.7636 16.6688 15.8501 16.7363 15.9194C16.8038 15.9886 16.8881 16.0381 16.9805 16.0625L19.6078 16.7572C19.7206 16.7891 19.8199 16.8582 19.8908 16.9536C19.9616 17.0491 20 17.1657 20 17.2857C20 17.4057 19.9616 17.5224 19.8908 17.6178C19.8199 17.7133 19.7205 17.7822 19.6078 17.8141L19.6026 17.8156L16.9806 18.5089C16.8881 18.5333 16.8038 18.5828 16.7363 18.652C16.6688 18.7213 16.6206 18.8079 16.5967 18.9027L15.9206 21.5931L15.9189 21.5996C15.8875 21.7148 15.8202 21.8163 15.7273 21.8886C15.6344 21.9609 15.521 22 15.4044 22C15.2878 22 15.1744 21.9609 15.0816 21.8886C14.9887 21.8163 14.9214 21.7148 14.89 21.5996L14.8882 21.593L14.2125 18.9027C14.1887 18.8079 14.1405 18.7213 14.073 18.652C14.0055 18.5828 13.9211 18.5333 13.8287 18.5089L11.2067 17.8151L11.1992 17.813C11.0873 17.7805 10.9889 17.7114 10.9188 17.6162C10.8487 17.521 10.8108 17.405 10.8108 17.2857C10.8108 17.1664 10.8487 17.0504 10.9188 16.9552C10.9889 16.8601 11.0873 16.791 11.1992 16.7584L11.2066 16.7563L13.8287 16.0621C13.9211 16.0377 14.0055 15.9883 14.073 15.9191C14.1404 15.8499 14.1886 15.7635 14.2125 15.6687L14.8887 12.9784L14.8904 12.9719C14.9218 12.8567 14.9891 12.7552 15.082 12.6829Z" fill="url(#hg2)"/><path fill-rule="evenodd" clip-rule="evenodd" d="M13.8258 0.0742894C13.8913 0.0260899 13.9714 0 14.0537 0C14.136 0 14.216 0.0260899 14.2816 0.0742894C14.3471 0.122488 14.3946 0.190151 14.4168 0.266953L14.418 0.271328L14.895 2.06485C14.9118 2.12809 14.9458 2.18579 14.9935 2.23197C15.0411 2.27814 15.1007 2.31109 15.1659 2.32741L17.0205 2.79054C17.1 2.81181 17.1702 2.85782 17.2202 2.92146C17.2702 2.98509 17.2973 3.06287 17.2973 3.14286C17.2973 3.22284 17.2702 3.30062 17.2202 3.36426C17.1702 3.42789 17.1 3.47387 17.0205 3.49514L17.0168 3.49613L15.1659 3.95829C15.1007 3.9746 15.0411 4.00756 14.9935 4.05374C14.9458 4.09992 14.9118 4.15763 14.895 4.22086L14.4177 6.01442L14.4165 6.01876C14.3943 6.09556 14.3468 6.16323 14.2813 6.21142C14.2157 6.25962 14.1357 6.28571 14.0534 6.28571C13.9711 6.28571 13.891 6.25962 13.8255 6.21142C13.7599 6.16323 13.7124 6.09556 13.6902 6.01876L13.689 6.01439L13.212 4.22086C13.1952 4.15765 13.1612 4.09991 13.1135 4.05374C13.0659 4.00756 13.0063 3.9746 12.9411 3.95829L11.0902 3.4958L11.085 3.49441C11.006 3.4727 10.9365 3.42662 10.8871 3.36318C10.8376 3.29973 10.8108 3.22238 10.8108 3.14286C10.8108 3.06333 10.8376 2.98598 10.8871 2.92254C10.9365 2.85909 11.006 2.81302 11.085 2.7913L11.0902 2.78993L12.9411 2.32713C13.0063 2.31083 13.0659 2.27789 13.1135 2.23175C13.1611 2.18564 13.1952 2.12802 13.212 2.06488L13.6893 0.271296L13.6905 0.266953C13.7127 0.190152 13.7602 0.122489 13.8258 0.0742894Z" fill="url(#hg2)"/><defs><linearGradient id="hg2" x1="20" y1="22" x2="-2.87" y2="18.44" gradientUnits="userSpaceOnUse"><stop stop-color="#FF601F"/><stop offset="1" stop-color="#FFA84A"/></linearGradient></defs></svg>`;
+
+  // inline summer-scene hero illustration (keeps the file self-contained - no stock photo)
+  const HERO = `<svg viewBox="0 0 300 148" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="h-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe4ff"/><stop offset="0.62" stop-color="#e3f1ff"/><stop offset="1" stop-color="#ffe7c2"/></linearGradient>
+      <radialGradient id="h-sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff7da"/><stop offset="0.55" stop-color="#ffd267"/><stop offset="1" stop-color="#ff9d3d"/></radialGradient>
+      <linearGradient id="h-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#74c2e8"/><stop offset="1" stop-color="#3f96cf"/></linearGradient>
+      <linearGradient id="h-sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7b6"/><stop offset="1" stop-color="#f4d28f"/></linearGradient>
+    </defs>
+    <rect width="300" height="148" fill="url(#h-sky)"/>
+    <circle cx="232" cy="42" r="34" fill="#ffffff" opacity="0.22"/>
+    <circle cx="232" cy="42" r="23" fill="url(#h-sun)"/>
+    <path d="M0 90 H300 V148 H0 Z" fill="url(#h-sea)"/>
+    <g stroke="#ffffff" stroke-width="1.6" opacity="0.32" fill="none" stroke-linecap="round">
+      <path d="M16 104 q9 -5 18 0 t18 0"/><path d="M188 99 q9 -5 18 0 t18 0"/><path d="M236 112 q9 -5 18 0 t18 0"/>
+    </g>
+    <path d="M0 118 Q150 102 300 120 V148 H0 Z" fill="url(#h-sand)"/>
+    <line x1="74" y1="120" x2="74" y2="60" stroke="#8a5a32" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M44 88 A30 30 0 0 1 104 88 Z" fill="#ff601f"/>
+    <g stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.92">
+      <line x1="74" y1="88" x2="95.2" y2="66.8"/><line x1="74" y1="88" x2="74" y2="58"/><line x1="74" y1="88" x2="52.8" y2="66.8"/>
+    </g>
+    <circle cx="74" cy="58" r="2.4" fill="#8a5a32"/>
+    <g>
+      <circle cx="42" cy="36" r="19" fill="#ffffff" opacity="0.95"/>
+      <circle cx="42" cy="36" r="19" fill="none" stroke="#ff601f" stroke-width="1.4" stroke-dasharray="2 3"/>
+      <text x="42" y="34" text-anchor="middle" font-family="Hanken Grotesk, sans-serif" font-size="11" font-weight="800" fill="#ff601f">20%</text>
+      <text x="42" y="45" text-anchor="middle" font-family="Hanken Grotesk, sans-serif" font-size="7.5" font-weight="700" letter-spacing="1.2" fill="#ff8a3d">OFF</text>
+    </g>
+  </svg>`;
+
+  // build an assistant row (avatar + content holder), returns the content element
+  function assistantRow(pulsing){
+    const row = el('div', 'msg assistant enter');
+    const inner = el('div', 'assistant-row');
+    const av = el('div', 'av' + (pulsing ? ' pulsing' : ''), SPARK);
+    const content = el('div', 'assistant-text');
+    inner.append(av, content);
+    row.append(inner);
+    scroll.append(row);
+    toBottom();
+    return { row, av, content };
+  }
+
+  // --- the loop ------------------------------------------------------------
+  function reset(){
+    scroll.querySelectorAll('.msg').forEach(n => n.remove());
+    suggestions.innerHTML = '';
+    inputText.textContent = 'What do you want to do today?';
+    inputText.classList.add('placeholder');
+    inputBox.classList.remove('active');
+  }
+
+  function setSuggestions(list){
+    suggestions.innerHTML = '';
+    list.forEach((s, i) => {
+      const chip = el('div', 'chip enter', s);
+      chip.style.animationDelay = (i * 70) + 'ms';
+      suggestions.append(chip);
+    });
+  }
+
+  async function run(){
+    reset();
+    await guard(T.hold);
+
+    // 1) suggestions appear in the welcome state
+    setSuggestions(SCRIPT.suggestions);
+    await guard(T.hold);
+
+    // 2) a prompt types into the input (focus turns it orange)
+    inputBox.classList.add('active');
+    inputText.classList.remove('placeholder');
+    inputText.textContent = '';
+    await typeInto(t => { inputText.textContent = t; }, SCRIPT.prompt, T.typeChar);
+    await guard(420);
+
+    // 3) send: button presses, suggestions clear, the prompt becomes a user bubble
+    sendBtn.classList.add('press');
+    await guard(140);
+    sendBtn.classList.remove('press');
+    suggestions.innerHTML = '';
+    inputText.textContent = 'What do you want to do today?';
+    inputText.classList.add('placeholder');
+    inputBox.classList.remove('active');
+
+    const userMsg = el('div', 'msg user enter');
+    userMsg.append(el('div', 'bubble', SCRIPT.prompt));
+    scroll.append(userMsg);
+    toBottom();
+    await guard(380);
+
+    // 4) THINKING animation
+    const a = assistantRow(true);
+    const think = el('div', 'thinking',
+      `<span class="label">Thinking</span><span class="dots"><i></i><i></i><i></i></span>`);
+    a.content.append(think);
+    toBottom();
+    await guard(T.thinking);
+
+    // 5) STREAMING the intro line (replaces the thinking indicator)
+    a.av.classList.remove('pulsing');
+    think.remove();
+    await streamText(a.content, SCRIPT.intro);
+    await guard(360);
+
+    // 6) SKELETON card loads, then resolves into the email preview
+    const card = el('div', 'card enter');
+    card.innerHTML = `
+      <div class="email">
+        <div class="sk sk-circle"></div>
+        <div class="sk sk-line" style="width:46%;height:16px"></div>
+        <div class="sk sk-line" style="width:72%"></div>
+        <div class="sk sk-hero"></div>
+        <div class="sk sk-line" style="width:90%"></div>
+        <div class="sk sk-line" style="width:84%"></div>
+        <div class="sk sk-line" style="width:58%"></div>
+      </div>`;
+    // place the card inside the same assistant turn
+    a.content.append(card);
+    toBottom();
+    await guard(T.skeleton);
+
+    // resolve skeleton -> the email mockup (crossfade)
+    card.classList.add('fade');
+    card.innerHTML = `
+      <div class="email">
+        <div class="email-logo">${SPARK}</div>
+        <div class="email-title">${SCRIPT.title}</div>
+        <div class="email-sub">${SCRIPT.subtitle}</div>
+        <div class="email-hero">${HERO}</div>
+        <div class="email-body">${SCRIPT.body}</div>
+      </div>`;
+    toBottom();
+    await guard(RM ? 500 : 760);
+
+    // 7) the assistant's action buttons land under the draft (human stays in the loop)
+    const actions = el('div', 'card-actions enter');
+    actions.innerHTML = `
+      <button class="btn btn-primary" type="button">Open in editor</button>
+      <button class="btn btn-ghost" type="button">Regenerate</button>`;
+    a.content.append(actions);
+    toBottom();
+    await guard(400);
+
+    // 8) follow-up suggestions return
+    setSuggestions(SCRIPT.followups);
+    toBottom();
+    await guard(RM ? 1700 : 1600);
+
+    // 9) the demo picks one of those suggestions - it lights up, then sends
+    const chips = [...suggestions.children];
+    const chosen = chips.find(c => c.textContent === SCRIPT.pick) || chips[0];
+    chosen.classList.add('pick');
+    await guard(560);
+    suggestions.innerHTML = '';
+
+    const userMsg2 = el('div', 'msg user enter');
+    userMsg2.append(el('div', 'bubble', SCRIPT.pick));
+    scroll.append(userMsg2);
+    toBottom();
+    await guard(380);
+
+    // 10) second turn: thinking -> streamed confirmation -> a loaded action card
+    const b = assistantRow(true);
+    const think2 = el('div', 'thinking',
+      `<span class="label">Thinking</span><span class="dots"><i></i><i></i><i></i></span>`);
+    b.content.append(think2);
+    toBottom();
+    await guard(RM ? 700 : 1050);
+
+    b.av.classList.remove('pulsing');
+    think2.remove();
+    await streamText(b.content, SCRIPT.confirm);
+    await guard(320);
+
+    // the coupon result loads (skeleton inside the ticket) then fills in
+    const coupon = el('div', 'enter');
+    coupon.innerHTML = `
+      <div class="coupon-card">
+        <span class="sk sk-circle" style="width:24px;height:24px"></span>
+        <div class="coupon-text">
+          <div class="sk sk-line" style="width:64%"></div>
+          <div class="sk sk-line" style="width:42%;height:9px;margin-top:6px"></div>
+        </div>
+        <span class="sk" style="width:78px;height:28px;border-radius:6px"></span>
+      </div>`;
+    b.content.append(coupon);
+    toBottom();
+    await guard(RM ? 700 : 950);
+
+    coupon.classList.add('fade');
+    coupon.innerHTML = `
+      <div class="coupon-card">
+        <span class="ok"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 12.5 L10 17 L19 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <div class="coupon-text">
+          <div class="coupon-label">Coupon added to the draft</div>
+          <div class="coupon-meta">20% off the entire order</div>
+        </div>
+        <span class="coupon-code">SUMMER20</span>
+      </div>`;
+    toBottom();
+
+    // 11) hold the finished state, then loop
+    await guard(RM ? 3200 : 2700);
+  }
+
+  async function loop(){
+    while (true){
+      cancelled = false;
+      try { await run(); }
+      catch (e){ if (e !== 'cancel') { console.error(e); await sleep(800); } }
+    }
+  }
+
+  // click to replay from the top
+  stage.addEventListener('click', () => { cancelled = true; });
+  // the deck restarts the loop from the welcome state when its slide comes into view
+  window.addEventListener('message', e => { if (e && e.data === 'panel:restart') cancelled = true; });
+
+  loop();
+})();
+</script>
+</body>
+</html>

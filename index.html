@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>AI Marketing Assistant - Constant Contact - Danny Rudzinski</title>
+<meta name="description" content="An in-product AI co-pilot for small-business marketers - systems thinking across the product and trust-first, human-in-the-loop AI experiences.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230106f5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=Spectral:wght@500;600;700;800&family=Urbanist:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  body.locked .progress, body.locked .topbar, body.locked .dots,
+  body.locked .deck, body.locked .notes, body.locked .lightbox { visibility: hidden; }
+  body.locked { overflow: hidden; }
+  body:not(.locked) #gate { display: none; }
+  #gate {
+    position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center; padding: 24px;
+    background: radial-gradient(120% 120% at 50% 0%, #f7f7f5 0%, #eceae6 100%);
+    font-family: "Hanken Grotesk", -apple-system, "Segoe UI", system-ui, sans-serif; color: #17181c;
+  }
+  .gate-card { width: min(92vw, 360px); display: flex; flex-direction: column; gap: 16px; text-align: center; }
+  .gate-mark { width: 46px; height: 46px; margin: 0 auto 2px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 50%, #3b40ff 0 38%, #0106f5 39%); box-shadow: 0 6px 20px -8px rgba(1,6,245,.5); }
+  .gate-title { font-family: "Urbanist", sans-serif; font-weight: 800; font-size: 1.55rem; letter-spacing: -0.01em; line-height: 1.1; }
+  .gate-sub { font-size: 0.95rem; color: #6b6b6b; margin-top: -6px; }
+  .gate-row { display: flex; gap: 8px; margin-top: 4px; }
+  #gateInput { flex: 1; min-width: 0; font: inherit; font-size: 1rem; padding: 12px 14px;
+    border: 1px solid #d6d6d2; border-radius: 10px; background: #fff; color: inherit; }
+  #gateInput:focus { outline: 2px solid #0106f5; outline-offset: 1px; border-color: #0106f5; }
+  #gateBtn { font: inherit; font-weight: 700; padding: 12px 18px; border: 0; border-radius: 10px;
+    background: #0106f5; color: #fff; cursor: pointer; }
+  #gateBtn:hover { filter: brightness(1.08); }
+  .gate-err { font-size: 0.85rem; color: #c0392b; min-height: 1.1em; opacity: 0; transition: opacity .2s; text-align: left; }
+  .gate-err.show { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .gate-err { transition: none; } }
+</style>
+</head>
+<body data-theme="paper" class="locked">
+
+<!-- password gate (client-side; deters casual access, keeps it out of search) -->
+<div id="gate">
+  <form class="gate-card" id="gateForm" autocomplete="off">
+    <div class="gate-mark" aria-hidden="true"></div>
+    <div class="gate-title">AI&nbsp;Marketing Assistant</div>
+    <div class="gate-sub">A case study by Danny Rudzinski. Enter the password to view.</div>
+    <div class="gate-row">
+      <input id="gateInput" type="password" placeholder="Password" aria-label="Password" autocomplete="off">
+      <button id="gateBtn" type="submit">Enter</button>
+    </div>
+    <div class="gate-err" id="gateErr" role="alert">Incorrect password. Try again.</div>
+  </form>
+</div>
+
+<div class="progress" aria-hidden="true"></div>
+
+<header class="topbar">
+  <span class="left">AI Assistant &middot; Constant Contact</span>
+  <span class="right">
+    <span class="count"><span class="now">01</span> / <span class="total">00</span></span>
+    <span>Danny Rudzinski</span>
+  </span>
+</header>
+
+<nav class="dots" aria-label="Slide navigation"></nav>
+
+<main class="deck">
+
+  <!-- 1 - COVER ------------------------------------------------------------ -->
+  <section class="slide slide--cover" aria-roledescription="slide" aria-label="Cover">
+    <div class="slide__inner cover-layout">
+      <div class="cover-copy reveal">
+        <p class="kicker">AI Product Design Case Study</p>
+        <h1 class="h-cover">AI&nbsp;Marketing Assistant</h1>
+        <div class="cover-meta">
+          <span>Constant Contact</span>
+          <span>Senior Product Designer</span>
+          <span>Danny Rudzinski</span>
+        </div>
+        <p class="cover-note">An in-product co-pilot that helps small-business marketers plan a campaign, draft the content, and improve what is already out there - without taking over their voice.</p>
+      </div>
+      <div class="cover-stage" aria-hidden="true">
+        <div class="cover-media">
+          <img src="assets/assistant-templates.png" alt="">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 - WHO IT IS FOR ----------------------------------------------------- -->
+  <section class="slide" aria-roledescription="slide" aria-label="Who it is for">
+    <div class="slide__inner reveal">
+      <p class="kicker">Who is it for?</p>
+      <p class="pullquote">Most Constant Contact users are not marketers. They're yoga instructors, a nonprofit directors, boutique owners. They arrive with <span class="q">a goal and an idea.</span> <br>They need help making it a reality. </p>
+    </div>
+  </section>
+
+  <!-- 3 - WHY IT MATTERS ---------------------------------------------------- -->
+  <section class="slide" aria-roledescription="slide" aria-label="Why it matters">
+    <div class="slide__inner reveal">
+      <p class="kicker">Why does this matter?</p>
+      <h2 class="h-md h-wide">Most users stall before they ever hit send.</h2>
+      <div class="trio">
+        <div class="cell"><div class="big">Blank page</div><div class="lbl">Only <strong>12%</strong> send an email in their first 30 days, where drop-off concentrates.</div></div>
+        <div class="cell"><div class="big">Once or twice</div><div class="lbl">Almost <strong>25%</strong> send just one or two emails a year, then go quiet.</div></div>
+        <div class="cell"><div class="big">Repetitive tasks</div><div class="lbl">Just <strong>8%</strong> add 100+ contacts; list growth is down <strong>10%</strong> year over year.</div></div>
+      </div>
+      <p class="lead">Users need a tool to help them move past the blank page and automate the boring tasks, so they can focus on doing what they do best.</p>
+    </div>
+  </section>
+
+  <!-- 4 - RESEARCH + CONSTRAINTS (merged) ----------------------------------- -->
+  <section class="slide" data-section="Research" aria-roledescription="slide" aria-label="Research and constraints">
+    <div class="slide__inner reveal">
+      <div class="cols">
+        <div>
+          <p class="kicker">What the research showed</p>
+          <h2 class="h-md">A measurable blocker - and users who set clear limits.</h2>
+          <p class="lead">With our data and research team, and small-business owners in co-design, we uncovered three critical guidelines.</p>
+          <ol class="problems">
+            <li><span class="n">01</span><span>AI assists people, it does not replace them. Avoid &ldquo;AI slop.&rdquo;</span></li>
+            <li><span class="n">02</span><span>AI is great at mundane tasks. This frees up people to explore their creativity.</span></li>
+            <li><span class="n">03</span><span>The AI cannot be a blank canvas. It must guide the user.</span></li>
+          </ol>
+        </div>
+        <figure class="shot" data-label="ctct-ai-current.gif - Constant Contact's current in-product AI">
+          <img src="assets/ctct-ai-current.gif" alt="Constant Contact's current in-product AI experience inside the email editor">
+          <figcaption>The live code prototype on staging, used for testing.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 - PERSONA + VOICE (branding the assistant) ------------------------- -->
+  <section class="slide" aria-roledescription="slide" aria-label="Persona and voice">
+    <div class="slide__inner reveal">
+      <div class="cols cols--media">
+        <div>
+          <p class="kicker">Persona and voice</p>
+          <h2 class="h-md">Your best friend, with marketing&nbsp;expertise.</h2>
+          <p class="lead">We tested a wide range of personas and tones with users - from an anthropomorphic dog mascot to a fully disembodied assistant, from professional insight to a friendly 'personality hire.' The mascots didn't land the way we hoped (constant Clippy comparisons). What resonated was a friendly, confidently authoritative voice.</p>
+        </div>
+        <figure class="shot" data-label="persona-exploration.png - persona and tone explorations">
+          <img src="assets/persona-exploration.png" alt="Persona and tone exploration board: an 'Ecco' mascot concept as both a dog and a robot, branding and icon studies, and a sample insights panel.">
+          <figcaption>Early concepts we tested, including the Ecco mascot.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 - ADVISOR TO AGENT (key decision) ----------------------------------- -->
+  <section class="slide" data-section="The design" aria-roledescription="slide" aria-label="From advisor to agent">
+    <div class="slide__inner reveal">
+      <p class="kicker">The key decision</p>
+      <h2 class="h-md">From an advisor that talks to an assistant that acts.</h2>
+      <p class="lead">The platform already helps with a subject line here, a rewrite there - one-off suggestions.</p>
+      <p class="lead">The first broader concept was a marketing advisor that answered questions and offered advice.</p>
+      <p class="lead">Our research pushed it toward an assistant that also takes action: drafting an email, adding a list of contacts, connecting a social account. Instead of another clunky interface, it's an intuitive partner in your business.</p>
+    </div>
+  </section>
+
+  <!-- 7 - HOW A ROBOT THINKS (loading / interstitial design) ---------------- -->
+  <section class="slide" aria-roledescription="slide" aria-label="How does a robot think">
+    <div class="slide__inner reveal">
+      <div class="cols cols--media">
+        <div>
+          <p class="kicker">Designing the wait</p>
+          <h2 class="h-md">How does a robot think?</h2>
+          <p class="lead">AI waits are long - three to ten seconds - so interstitial states are crucial.</p>
+          <ol class="problems">
+            <li><span class="n">01</span><span><strong>The stream is the loading state.</strong> Streaming the answer word by word signals it is being built for you, not pulled from a cache.</span></li>
+            <li><span class="n">02</span><span><strong>Stream text, not structure.</strong> Things like templates, lists, and coupons render broken when partial. These get alternative treatments.</span></li>
+            <li><span class="n">03</span><span><strong>Show your work.</strong> &ldquo;Thinking&rdquo; is helpful when processing, but explaining what is being done builds trust.</span></li>
+          </ol>
+        </div>
+        <figure class="shot shot--panel" data-label="Live prototype - the assistant panel">
+          <iframe data-panel src="sidebar/index.html?embed=1" title="Constant Contact.AI assistant panel - live demo of thinking, streamed output, and skeleton loading" loading="lazy"></iframe>        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 - DESIGNING FOR FAILURE (failure states) ---------------------------- -->
+  <section class="slide" aria-roledescription="slide" aria-label="Designing for failure">
+    <div class="slide__inner reveal">
+      <div class="cols cols--media">
+        <div>
+          <p class="kicker">Designing for failure</p>
+          <h2 class="h-md">In AI, failure is routine.</h2>
+          <p class="lead">Users expect AI to fail, so failure is a primary surface - and the right recovery differs every time.</p>
+          <ol class="problems compact">
+            <li><span class="n">01</span><span><strong>Match the severity.</strong> Inline, blocking, or a degraded fallback.</span></li>
+            <li><span class="n">02</span><span><strong>Build a degradation ladder.</strong> Full &rarr; simplified &rarr; rule-based &rarr; human.</span></li>
+            <li><span class="n">03</span><span><strong>Name the failure.</strong> Capacity, policy, context, timeout. Use the plainest language possible.</span></li>
+            <li><span class="n">04</span><span><strong>What happened, why, what next.</strong> Preserve the input; offer real options, not a dead end.</span></li>
+          </ol>
+          <p class="lead" style="margin-top:1.2rem;color:var(--accent);font-weight:600">Hallucinations throw no error - so honest uncertainty beats a fake confidence score.</p>
+        </div>
+        <figure class="shot shot--panel" data-label="Live prototype - a designed failure">
+          <iframe data-panel src="sidebar/panel-failure.html?embed=1" title="Constant Contact.AI assistant panel - a designed failure state and graceful recovery" loading="lazy"></iframe>        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 - PANEL BEHAVIOR ---------------------------------------------------- -->
+  <section class="slide" aria-roledescription="slide" aria-label="The panel">
+    <div class="slide__inner reveal">
+      <div class="cols cols--media">
+        <div>
+          <p class="kicker">A trusted partner</p>
+          <h2 class="h-md" style="text-wrap:balance">Designed to feel like a knowledgeable&nbsp;colleague.</h2>
+          <p class="lead">The AI works with, not for, the user. Users describe what they want in plain language. The assistant ask questions when necessary, then translates that into product actions.</p>
+        </div>
+        <figure class="shot shot--panel" data-label="Live prototype - plan, confirm, enact">
+          <iframe data-panel src="sidebar/panel-colleague.html?embed=1" title="Constant Contact.AI assistant panel - a broad ask becomes a planned campaign added to the marketing calendar" loading="lazy"></iframe>        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 - ENTRY POINTS ------------------------------------------------------ -->
+  <section class="slide" aria-roledescription="slide" aria-label="Entry points">
+    <div class="slide__inner reveal">
+      <div class="cols cols--media">
+        <div>
+          <p class="kicker">Beyond the chatbot</p>
+          <h2 class="h-md">Meet users where they are, not where the AI lives.</h2>
+          <p class="lead">Rather than a single place to &ldquo;go use the AI,&rdquo; the assistant surfaces in two ways. Inline, a mad-libs style prompt appears on the page the user is already working on, so it inherits their context. And a persistent button in the top navigation opens the panel from anywhere, without losing their place.</p>
+        </div>
+        <figure class="shot" data-label="assistant-mad-libs.png - the inline mad-libs prompt">
+          <img src="assets/assistant-mad-libs.png" alt="An inline AI prompt on the Create an Email screen, guiding the user through a mad-libs style fill-in to generate the email">
+          <figcaption>Inline mad-libs prompt during onboarding, awaiting the users input.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 - HUMAN IN THE LOOP (trust centerpiece) ---------------------------- -->
+  <section class="slide" aria-roledescription="slide" aria-label="Human in the loop">
+    <div class="slide__inner reveal">
+      <div class="cols cols--media">
+        <div>
+          <p class="kicker">Trust by design</p>
+          <h2 class="h-md">Human in the loop, <mark>always.</mark></h2>
+          <p class="lead">Every action the assistant proposes waits for confirmation. The disclaimer - &ldquo;AI responses may be inaccurate. Double check important details.&rdquo; - was part of the original design, not a legal addition after the fact. The point was to keep users engaged and in authorship of the work. Generated content always opens as a draft to review before anything is scheduled or sent.</p>
+        </div>
+        <figure class="shot" data-label="assistant-in-editor.png - the assistant inside the email editor">
+          <img src="assets/assistant-in-editor.png" alt="The AI assistant side panel inside the email editor, surfacing context-specific actions while the user keeps control">
+          <figcaption>The assistant can create templates based on user input, but the user always has the final say.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 - TESTING WITH LIVE AI (process) ----------------------------------- -->
+  <section class="slide" data-section="How I worked" aria-roledescription="slide" aria-label="Testing with live AI">
+    <div class="slide__inner reveal">
+      <p class="kicker">Testing against the real AI</p>
+      <h2 class="h-md">I tested designs against the real AI, not a fake one.</h2>
+      <div class="pipeline" role="list">
+        <div class="pipeline__node" role="listitem">
+          <span class="pipeline__verb">Synthesize</span>
+          <span class="pipeline__tool">Claude&nbsp;Code</span>
+          <span class="pipeline__desc">Queried our behavioral data and searched qualitative research in one pass, so I arrived with a synthesis.</span>
+        </div>
+        <span class="pipeline__arr" aria-hidden="true">&rarr;</span>
+        <div class="pipeline__node" role="listitem">
+          <span class="pipeline__verb">Prototype</span>
+          <span class="pipeline__tool">Figma&nbsp;Make +&nbsp;Cursor</span>
+          <span class="pipeline__desc">Built interactive concepts at prototype fidelity, fast enough to keep up with the divergent phase.</span>
+        </div>
+        <span class="pipeline__arr" aria-hidden="true">&rarr;</span>
+        <div class="pipeline__node" role="listitem">
+          <span class="pipeline__verb">Test live</span>
+          <span class="pipeline__tool">Real in-house AI</span>
+          <span class="pipeline__desc">Wired my designs into Constant Contact's actual AI for live user sessions.</span>
+        </div>
+      </div>
+      <div class="pipeline__rail" aria-hidden="true">
+        <span>Raw signal</span>
+        <span>Stress-tested design</span>
+      </div>
+      <p class="lead" style="max-width:none">Most prototypes fake the AI. Wiring designs into the real system is where the design got stress-tested - responses that were technically right but felt wrong in context, moments users lost confidence even when the AI was correct. That taught me more about the human-in-the-loop model than any static mock could.</p>
+    </div>
+  </section>
+
+  <!-- 13 - MY ROLE + COLLABORATION ------------------------------------------ -->
+  <section class="slide" aria-roledescription="slide" aria-label="My role and collaboration">
+    <div class="slide__inner reveal">
+      <p class="kicker">My role</p>
+      <h2 class="h-md">A team effort - here is the part that was mine.</h2>
+      <div class="ship">
+        <div class="group">
+          <p class="h">What I owned</p>
+          <p class="sub">Experience and interaction</p>
+          <ul>
+            <li>Research synthesis and the conceptual framing</li>
+            <li>The contextual-suggestion pattern</li>
+            <li>The human-in-the-loop approval flow</li>
+            <li>The UI and the polished design in Figma</li>
+          </ul>
+        </div>
+        <div class="group follow">
+          <p class="h">Shared and team-owned</p>
+          <p class="sub">Across research, design, and engineering</p>
+          <ul>
+            <li>The agentic-system approach (with our researcher)</li>
+            <li>The visual system and component library</li>
+            <li>The message-generation flow</li>
+          </ul>
+        </div>
+      </div>
+      <p class="lead">Senior Product Designer on a small team - one researcher, two designers. The strongest work came from staying close to research and engineering throughout.</p>
+    </div>
+  </section>
+
+  <!-- 14 - STATUS + WHAT IS NEXT (merged) ----------------------------------- -->
+  <section class="slide" data-section="The outcome" aria-roledescription="slide" aria-label="Status and what is next">
+    <div class="slide__inner reveal">
+      <p class="kicker">Status &amp; what's next</p>
+      <h2 class="h-md">Pre-launch - and honest about what we can measure.</h2>
+      <p class="lead">The assistant is in active development, so there are no post&#8209;launch numbers yet. In alpha, satisfaction has been high and the qualitative feedback - especially on the contextual prompts - has been better than expected.</p>
+      <div class="ship">
+        <div class="group">
+          <p class="h">How we will measure it</p>
+          <p class="sub">The signals it was built to move</p>
+          <ul>
+            <li>Time to first send - the activation metric</li>
+            <li>Re-engagement among dormant users</li>
+            <li>Alpha so far: high satisfaction, positive on the prompts</li>
+          </ul>
+        </div>
+        <div class="group follow">
+          <p class="h">What I would push next</p>
+          <p class="sub">The harder, trust-critical work</p>
+          <ul>
+            <li>Multi-step tasks: a full campaign from brief to send</li>
+            <li>Graceful degradation when the AI is unsure</li>
+            <li>Informed suggestions based on analytics</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15 - RELEASE PLAN (placeholder - fill in later) ----------------------- -->
+  <section class="slide" aria-roledescription="slide" aria-label="Release plan">
+    <div class="slide__inner reveal">
+      <p class="kicker">The release plan</p>
+      <h2 class="h-md">[ Release plan - headline ]</h2>
+      <ol class="problems">
+        <li><span class="n">01</span><span><strong>[ Phase 1 ]</strong> [ what ships, who gets it, rough timing ]</span></li>
+        <li><span class="n">02</span><span><strong>[ Phase 2 ]</strong> [ what ships, who gets it, rough timing ]</span></li>
+        <li><span class="n">03</span><span><strong>[ Phase 3 ]</strong> [ what ships, who gets it, rough timing ]</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 16 - LIVE DEMO CUE + CLOSE -------------------------------------------- -->
+  <section class="slide slide--divider" data-theme="ink" data-section="" aria-roledescription="slide" aria-label="See it live and close">
+    <div class="slide__inner reveal">
+      <p class="kicker">See it live</p>
+      <h2 style="color:var(--paper)">Let me show you the assistant <span style="color:var(--butter)">live in the product</span>.</h2>
+      <p class="lead" style="color:#c9cbd2;border:none">One system across the product, and the user in control the whole way.</p>
+      <p class="cover-note" style="border-color:#34363d;color:#c9cbd2">Thank you. &nbsp; Danny Rudzinski &middot; dannyrudzinski.com</p>
+    </div>
+  </section>
+
+</main>
+
+<!-- speaker notes panel -->
+<aside class="notes" aria-live="polite"></aside>
+
+<!-- keyboard hint -->
+<div class="hint" aria-hidden="true">
+  <span><kbd>&larr;</kbd> <kbd>&rarr;</kbd> move</span>
+  <span><kbd>N</kbd> notes</span>
+  <span>click image to zoom</span>
+</div>
+
+<!-- lightbox -->
+<div class="lightbox" role="dialog" aria-modal="true" aria-label="Image viewer" aria-hidden="true">
+  <button class="lb-btn lb-close" aria-label="Close">&times;</button>
+  <button class="lb-btn lb-prev" aria-label="Previous image">&lsaquo;</button>
+  <img src="" alt="">
+  <button class="lb-btn lb-next" aria-label="Next image">&rsaquo;</button>
+  <figcaption></figcaption>
+</div>
+
+<script src="app.js"></script>
+<script>
+  (function () {
+    var HASH = "254116eab9013d5df733e4076fc43aa0d32663d5f55adaccaa834af5c9729a71";
+    var KEY = "aima-unlocked";
+    function unlock() { document.body.classList.remove("locked"); }
+    try { if (sessionStorage.getItem(KEY) === "1") unlock(); } catch (e) {}
+    var form = document.getElementById("gateForm");
+    var input = document.getElementById("gateInput");
+    var err = document.getElementById("gateErr");
+    async function sha256(str) {
+      var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+    }
+    if (form) {
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        try {
+          var hex = await sha256(input.value);
+          if (hex === HASH) { try { sessionStorage.setItem(KEY, "1"); } catch (e) {} unlock(); }
+          else { err.classList.add("show"); input.value = ""; input.focus(); }
+        } catch (e) { err.textContent = "This browser blocked the check. Open over https."; err.classList.add("show"); }
+      });
+      if (document.body.classList.contains("locked")) input.focus();
+    }
+  })();
+</script>
+</body>
+</html>
