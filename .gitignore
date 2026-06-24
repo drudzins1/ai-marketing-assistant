@@ -1,2 +1,4 @@
 .DS_Store
 .shots/
+build.py
+__pycache__/
